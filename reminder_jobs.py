@@ -1,6 +1,9 @@
 """Выбор получателей и отправка напоминаний."""
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
+from html import escape
+
+from reminder_queries import daily_lessons, upcoming_lessons, due_homework
 
 from database import Database
 
@@ -22,6 +25,8 @@ class ReminderJobs:
             for user in users:
                 try:
                     user_id = user[0]
+                    if user[6]:
+                        continue
                     role = user[3]
 
                     if role == 'student':
@@ -43,15 +48,13 @@ class ReminderJobs:
         try:
             # Получаем уроки на сегодня
             today = datetime.now().strftime('%Y-%m-%d')
-            lessons = await Database.get_student_lessons_for_date(student_id, today)
+            lessons = await daily_lessons(student_id, today, for_tutor=False)
 
             if lessons:
                 reminder_text = f"🌅 <b>Доброе утро!</b>\n\n📅 У вас сегодня {len(lessons)} урок(ов):\n\n"
 
-                for lesson in lessons:
-                    lesson_time = lesson[4]  # время урока
-                    tutor_name = lesson[7] if len(lesson) > 7 else "Репетитор"
-                    reminder_text += f"• {lesson_time} - {tutor_name}\n"
+                for lesson_time, name in lessons:
+                    reminder_text += f"• {lesson_time} - {escape(name)}\n"
 
                 reminder_text += "\n💡 Не забудьте подготовиться к занятиям!"
 
@@ -65,15 +68,13 @@ class ReminderJobs:
         try:
             # Получаем уроки на сегодня
             today = datetime.now().strftime('%Y-%m-%d')
-            lessons = await Database.get_tutor_lessons_for_date(tutor_id, today)
+            lessons = await daily_lessons(tutor_id, today, for_tutor=True)
 
             if lessons:
                 reminder_text = f"🌅 <b>Доброе утро!</b>\n\n📅 У вас сегодня {len(lessons)} урок(ов):\n\n"
 
-                for lesson in lessons:
-                    lesson_time = lesson[4]  # время урока
-                    student_name = lesson[7] if len(lesson) > 7 else "Ученик"
-                    reminder_text += f"• {lesson_time} - {student_name}\n"
+                for lesson_time, name in lessons:
+                    reminder_text += f"• {lesson_time} - {escape(name)}\n"
 
                 reminder_text += "\n💡 Хорошего дня и продуктивных занятий!"
 
@@ -87,15 +88,7 @@ class ReminderJobs:
         try:
             logger.info("🔍 Проверяем предстоящие уроки")
 
-            # Получаем уроки на ближайший час
-            current_time = datetime.now()
-            one_hour_later = current_time + timedelta(hours=1)
-
-            lessons = await Database.get_lessons_in_timeframe(
-                current_time.strftime('%Y-%m-%d %H:%M'),
-                one_hour_later.strftime('%Y-%m-%d %H:%M')
-            )
-
+            lessons = await upcoming_lessons(datetime.now())
             for lesson in lessons:
                 try:
                     await self._send_lesson_reminder(lesson)
@@ -109,16 +102,14 @@ class ReminderJobs:
     async def _send_lesson_reminder(self, lesson):
         """Отправка напоминания об уроке"""
         try:
-            lesson_id, student_id, tutor_id, lesson_date, lesson_time = lesson[:5]
-
-            # Отправляем напоминание студенту
-            student_text = f"⏰ <b>Напоминание об уроке!</b>\n\n📅 Урок начнется через час: {lesson_time}\n💡 Подготовьтесь к занятию!"
-            await self.bot.send_message(student_id, student_text)
-
-            # Отправляем напоминание репетитору
-            tutor_text = f"⏰ <b>Напоминание об уроке!</b>\n\n📅 Урок начнется через час: {lesson_time}\n👤 Ученик готовится к занятию!"
-            await self.bot.send_message(tutor_id, tutor_text)
-
+            student_id, tutor_id, lesson_time, student_enabled, tutor_enabled = lesson
+            text = f"⏰ <b>Напоминание об уроке!</b>\n\n📅 Начало в {lesson_time}"
+            for recipient, enabled in ((student_id, student_enabled), (tutor_id, tutor_enabled)):
+                if enabled:
+                    try:
+                        await self.bot.send_message(recipient, text)
+                    except Exception:
+                        logger.exception("Не удалось напомнить об уроке пользователю %s", recipient)
         except Exception as e:
             logger.error(f"❌ Ошибка отправки напоминания об уроке: {e}")
 
@@ -129,7 +120,7 @@ class ReminderJobs:
 
             # Получаем ДЗ с напоминаниями на текущее время
             current_datetime = datetime.now()
-            homework_reminders = await Database.get_homework_reminders_due(current_datetime)
+            homework_reminders = await due_homework(current_datetime)
 
             for hw in homework_reminders:
                 try:
@@ -144,9 +135,9 @@ class ReminderJobs:
     async def _send_homework_reminder(self, homework):
         """Отправка напоминания о домашнем задании"""
         try:
-            hw_id, student_id, tutor_id, description = homework[:4]
+            student_id, description = homework
 
-            reminder_text = f"📚 <b>Напоминание о домашнем задании!</b>\n\n📝 {description}\n\n💡 Не забудьте выполнить задание!"
+            reminder_text = f"📚 <b>Напоминание о домашнем задании!</b>\n\n📝 {escape(description)}\n\n💡 Не забудьте выполнить задание!"
             await self.bot.send_message(student_id, reminder_text)
 
         except Exception as e:
