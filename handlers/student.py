@@ -1,3 +1,4 @@
+from message_repository import MessageRepository
 import logging
 from functools import wraps
 from aiogram import Router, F
@@ -394,7 +395,7 @@ async def student_messages(message: Message, state: FSMContext):
     """Сообщения для ученика с возможностью ответа"""
     try:
         student_id = message.from_user.id
-        messages = await Database.get_messages_for_user(student_id)
+        messages = await MessageRepository.get_messages_for_user(student_id)
 
         if not messages:
             await message.answer(

@@ -1,3 +1,4 @@
+from message_repository import MessageRepository
 from tutor_profile import TutorProfile
 import logging
 from aiogram import Router, F
@@ -562,7 +563,7 @@ async def handle_open_messages_callback(callback: CallbackQuery):
         role = user[3]
         menu_role = get_menu_role(user_id, role)
 
-        messages = await Database.get_recent_messages_for_user(user_id)
+        messages = await MessageRepository.get_recent_messages_for_user(user_id)
 
         if not messages:
             messages_text = (
@@ -861,7 +862,7 @@ async def handle_text_message(message: Message, state: FSMContext):
 
         if recipient_id:
             # Сохраняем сообщение в базу
-            success = await Database.add_message(
+            success = await MessageRepository.add_message(
                 sender_id=user_id,
                 recipient_id=recipient_id,
                 content=message.text,

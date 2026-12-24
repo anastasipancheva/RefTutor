@@ -1,3 +1,4 @@
+from message_repository import MessageRepository
 from tutor_profile import TutorProfile
 import logging
 from datetime import datetime, timedelta
@@ -1063,7 +1064,7 @@ async def start_conversation_with_student(callback: CallbackQuery, state: FSMCon
         student_name = student[2] or student[1] or f"Ученик {student_id}"
 
         # Получаем историю сообщений
-        messages = await Database.get_conversation_history(callback.from_user.id, student_id)
+        messages = await MessageRepository.get_conversation_history(callback.from_user.id, student_id)
 
         conversation_text = f"💬 <b>Переписка с {student_name}</b>\n\n"
 
