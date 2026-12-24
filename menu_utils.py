@@ -1,3 +1,4 @@
+from reply_actions import get_message_actions_keyboard
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
 from database import Database
@@ -493,16 +494,6 @@ def get_message_type_keyboard(include_cancel: bool = False) -> InlineKeyboardMar
     if include_cancel:
         builder.add(InlineKeyboardButton(text="❌ Отмена", callback_data="msg_cancel"))
     builder.adjust(2, 2)
-    return builder.as_markup()
-
-
-def get_message_actions_keyboard(sender_id: int) -> InlineKeyboardMarkup:
-    """Создание клавиатуры для действий с сообщением"""
-    builder = InlineKeyboardBuilder()
-    builder.add(InlineKeyboardButton(
-        text="💬 Ответить",
-        callback_data=f"reply_to_user_{sender_id}"
-    ))
     return builder.as_markup()
 
 

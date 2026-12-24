@@ -1,3 +1,4 @@
+from reply_actions import REPLY_PREFIX, reply_sender
 from message_repository import MessageRepository
 from tutor_profile import TutorProfile
 import logging
@@ -596,11 +597,11 @@ async def handle_open_messages_callback(callback: CallbackQuery):
         await callback.answer("❌ Произошла ошибка")
 
 
-@router.callback_query(F.data.startswith("reply_to_user_"))
+@router.callback_query(F.data.startswith(REPLY_PREFIX))
 async def handle_reply_to_user_callback(callback: CallbackQuery):
     """Обработчик кнопки 'Ответить пользователю'"""
     try:
-        sender_id = int(callback.data.split("_")[3])
+        sender_id = reply_sender(callback.data)
         sender = await Database.get_user(sender_id)
         sender_name = sender[2] if sender else f"Пользователь {sender_id}"
 
@@ -929,7 +930,7 @@ async def handle_callback_query(callback: CallbackQuery, state: FSMContext):
             await handle_write_to_tutor_callback(callback)
         elif data == "open_messages":
             await handle_open_messages_callback(callback)
-        elif data.startswith("reply_to_user_"):
+        elif data.startswith(REPLY_PREFIX):
             await handle_reply_to_user_callback(callback)
         elif data.startswith("approve_request_"):
             await handle_approve_request(callback)

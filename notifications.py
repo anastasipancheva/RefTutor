@@ -1,3 +1,4 @@
+from reply_actions import get_message_actions_keyboard
 import logging
 from dataclasses import dataclass
 from enum import Enum
@@ -327,9 +328,7 @@ async def send_message_to_user(bot: Bot, recipient_id: int, content: str, messag
 
         # Добавляем кнопку ответа если есть отправитель
         if sender_id:
-            reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="💬 Ответить", callback_data=f"reply_to_user_{sender_id}")
-            ]])
+            reply_markup = get_message_actions_keyboard(sender_id)
             await bot.send_message(recipient_id, "👆 Сообщение от вашего репетитора", reply_markup=reply_markup)
 
         logger.info(f"✅ Сообщение отправлено пользователю {recipient_id}")
