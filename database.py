@@ -1159,20 +1159,7 @@ class Database:
     @classmethod
     async def get_pending_applications(cls, tutor_id: int):
         """Получение заявок студентов для репетитора с полной информацией"""
-        try:
-            conn = await cls.get_connection()
-            cursor = await conn.execute("""
-                SELECT sr.id, sr.student_id, sr.tutor_id, sr.status, sr.created_at,
-                       u.full_name, u.age, u.timezone, u.subject
-                FROM student_requests sr
-                JOIN users u ON sr.student_id = u.id
-                WHERE sr.tutor_id = ? AND sr.status = 'pending'
-                ORDER BY sr.created_at DESC
-            """, (tutor_id,))
-            return await cursor.fetchall()
-        except Exception as e:
-            logger.error(f"❌ Ошибка получения заявок: {e}")
-            return []
+        return await cls.get_student_requests_for_tutor(tutor_id)
 
     @classmethod
     async def update_student_request_status(cls, request_id: int, status: str):
