@@ -618,6 +618,54 @@ async def handle_reply_to_user_callback(callback: CallbackQuery):
         await callback.answer("❌ Произошла ошибка")
 
 
+def build_request_list(requests):
+    # Формируем список заявок
+    requests_text = "📋 <b>Заявки от учеников:</b>\n\n"
+
+    # Создаем inline клавиатуру для действий с заявками
+    keyboard = InlineKeyboardBuilder()
+
+    for i, request in enumerate(requests[:5], 1):
+        request_id, student_id, tutor_id_req, status, created_at, student_name, student_age, timezone, subject = request
+
+        status_emoji = {
+            'pending': '⏳',
+            'approved': '✅',
+            'rejected': '❌'
+        }.get(status, '⏳')
+
+        requests_text += f"{i}. {status_emoji} <b>{student_name}</b>\n"
+        requests_text += f"   🎂 Возраст: {student_age} лет\n"
+        requests_text += f"   🌍 Часовой пояс: {timezone}\n"
+        requests_text += f"   📚 Предмет: {subject}\n"
+        requests_text += f"   📅 Подано: {created_at}\n"
+
+        if status == 'pending':
+            # Добавляем кнопки для принятия/отклонения заявки
+            keyboard.row(
+                InlineKeyboardButton(
+                    text=f"✅ Принять #{i}",
+                    callback_data=f"approve_request_{request_id}"
+                ),
+                InlineKeyboardButton(
+                    text=f"❌ Отклонить #{i}",
+                    callback_data=f"reject_request_{request_id}"
+                )
+            )
+
+        requests_text += "\n"
+
+    # Добавляем кнопку обновления списка
+    keyboard.row(
+        InlineKeyboardButton(
+            text="🔄 Обновить список",
+            callback_data="refresh_requests"
+        )
+    )
+
+    return requests_text, keyboard.as_markup()
+
+
 @router.message(F.text == "📋 Заявки учеников")
 async def handle_student_requests(message: Message, state: FSMContext):
     """Обработчик кнопки 'Заявки учеников'"""
@@ -650,51 +698,8 @@ async def handle_student_requests(message: Message, state: FSMContext):
             )
             return
 
-        # Формируем список заявок
-        requests_text = "📋 <b>Заявки от учеников:</b>\n\n"
-
-        # Создаем inline клавиатуру для действий с заявками
-        keyboard = InlineKeyboardBuilder()
-
-        for i, request in enumerate(requests[:5], 1):
-            request_id, student_id, tutor_id_req, status, created_at, student_name, student_age, timezone, subject = request
-
-            status_emoji = {
-                'pending': '⏳',
-                'approved': '✅',
-                'rejected': '❌'
-            }.get(status, '⏳')
-
-            requests_text += f"{i}. {status_emoji} <b>{student_name}</b>\n"
-            requests_text += f"   🎂 Возраст: {student_age} лет\n"
-            requests_text += f"   🌍 Часовой пояс: {timezone}\n"
-            requests_text += f"   📚 Предмет: {subject}\n"
-            requests_text += f"   📅 Подано: {created_at}\n"
-
-            if status == 'pending':
-                # Добавляем кнопки для принятия/отклонения заявки
-                keyboard.row(
-                    InlineKeyboardButton(
-                        text=f"✅ Принять #{i}",
-                        callback_data=f"approve_request_{request_id}"
-                    ),
-                    InlineKeyboardButton(
-                        text=f"❌ Отклонить #{i}",
-                        callback_data=f"reject_request_{request_id}"
-                    )
-                )
-
-            requests_text += "\n"
-
-        # Добавляем кнопку обновления списка
-        keyboard.row(
-            InlineKeyboardButton(
-                text="🔄 Обновить список",
-                callback_data="refresh_requests"
-            )
-        )
-
-        await message.answer(requests_text, reply_markup=keyboard.as_markup())
+        requests_text, markup = build_request_list(requests)
+        await message.answer(requests_text, reply_markup=markup)
 
     except Exception as e:
         logger.error(f"❌ Ошибка в handle_student_requests: {e}")
@@ -804,47 +809,8 @@ async def refresh_requests_list(callback: CallbackQuery):
             )
             return
 
-        # Формируем обновленный список заявок
-        requests_text = "📋 <b>Заявки от учеников:</b>\n\n"
-        keyboard = InlineKeyboardBuilder()
-
-        for i, request in enumerate(requests[:5], 1):
-            request_id, student_id, tutor_id_req, status, created_at, student_name, student_age, timezone, subject = request
-
-            status_emoji = {
-                'pending': '⏳',
-                'approved': '✅',
-                'rejected': '❌'
-            }.get(status, '⏳')
-
-            requests_text += f"{i}. {status_emoji} <b>{student_name}</b>\n"
-            requests_text += f"   🎂 Возраст: {student_age} лет\n"
-            requests_text += f"   🌍 Часовой пояс: {timezone}\n"
-            requests_text += f"   📚 Предмет: {subject}\n"
-            requests_text += f"   📅 Подано: {created_at}\n"
-
-            if status == 'pending':
-                keyboard.row(
-                    InlineKeyboardButton(
-                        text=f"✅ Принять #{i}",
-                        callback_data=f"approve_request_{request_id}"
-                    ),
-                    InlineKeyboardButton(
-                        text=f"❌ Отклонить #{i}",
-                        callback_data=f"reject_request_{request_id}"
-                    )
-                )
-
-            requests_text += "\n"
-
-        keyboard.row(
-            InlineKeyboardButton(
-                text="🔄 Обновить список",
-                callback_data="refresh_requests"
-            )
-        )
-
-        await callback.message.edit_text(requests_text, reply_markup=keyboard.as_markup())
+        requests_text, markup = build_request_list(requests)
+        await callback.message.edit_text(requests_text, reply_markup=markup)
 
     except Exception as e:
         logger.error(f"❌ Ошибка в refresh_requests_list: {e}")
