@@ -56,7 +56,7 @@ class MessageRepository:
             return []
 
     @staticmethod
-    async def get_all_messages(cls):
+    async def get_all_messages():
         """Получение всех сообщений"""
         try:
             conn = await Database.get_connection()
