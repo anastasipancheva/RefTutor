@@ -1,3 +1,4 @@
+from homework_content import HomeworkContent
 from schema import initialize_schema
 from tutor_profile import TutorProfile
 try:
@@ -281,14 +282,13 @@ class Database:
             return None
 
     @classmethod
-    async def add_homework(cls, tutor_id: int, student_id: int, content_type: str, content_data: str,
-                           description: str = None):
+    async def add_homework(cls, tutor_id: int, student_id: int, content: HomeworkContent):
         """Добавление домашнего задания"""
         try:
             conn = await cls.get_connection()
             await conn.execute(
                 """INSERT INTO homework (tutor_id, student_id, content_type, content_data, description) VALUES (?, ?, ?, ?, ?)""",
-                (tutor_id, student_id, content_type, content_data, description))
+                (tutor_id, student_id, content.content_type, content.content_data, content.description))
             await conn.commit()
             logger.info(f"✅ ДЗ добавлено от репетитора {tutor_id} для ученика {student_id}")
             return True
@@ -481,8 +481,7 @@ class Database:
             return None
 
     @classmethod
-    async def submit_homework(cls, student_id: int, tutor_id: int, content_type: str,
-                              content_data: str, description: str = None, homework_id: int = None):
+    async def submit_homework(cls, student_id: int, tutor_id: int, content: HomeworkContent, homework_id: int = None):
         """Сдача домашнего задания студентом"""
         try:
             conn = await cls.get_connection()
@@ -490,7 +489,7 @@ class Database:
                 INSERT INTO homework_submissions 
                 (student_id, tutor_id, homework_id, content_type, content_data, description)
                 VALUES (?, ?, ?, ?, ?, ?)
-            """, (student_id, tutor_id, homework_id, content_type, content_data, description))
+            """, (student_id, tutor_id, homework_id, content.content_type, content.content_data, content.description))
             await conn.commit()
             logger.info(f"✅ ДЗ сдано студентом {student_id} репетитору {tutor_id}")
             return True
@@ -548,8 +547,7 @@ class Database:
             return []
 
     @classmethod
-    async def assign_homework_to_group(cls, tutor_id: int, group_id: int, content_type: str,
-                                       content_data: str, description: str = None):
+    async def assign_homework_to_group(cls, tutor_id: int, group_id: int, content: HomeworkContent):
         """Назначение ДЗ всей группе"""
         try:
             conn = await cls.get_connection()
@@ -560,7 +558,7 @@ class Database:
             success_count = 0
             for member in members:
                 student_id = member[0]
-                success = await cls.add_homework(tutor_id, student_id, content_type, content_data, description)
+                success = await cls.add_homework(tutor_id, student_id, content)
                 if success:
                     success_count += 1
 

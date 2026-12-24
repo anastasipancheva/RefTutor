@@ -1,3 +1,4 @@
+from homework_content import HomeworkContent
 from message_repository import MessageRepository
 import logging
 from functools import wraps
@@ -259,9 +260,8 @@ async def receive_homework_submission(message: Message, state: FSMContext):
         success = await Database.submit_homework(
             student_id=student_id,
             tutor_id=tutor_id,
-            content_type=submission_type,
-            content_data=content_data,
-            description=description
+            content=HomeworkContent(content_type=submission_type,
+                                    content_data=content_data, description=description)
         )
 
         if success:

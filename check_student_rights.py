@@ -1,3 +1,4 @@
+from homework_content import HomeworkContent
 import logging
 from datetime import datetime, timedelta
 from aiogram import Router, F
@@ -436,9 +437,8 @@ async def process_homework_submission(message: Message, state: FSMContext):
         success = await Database.submit_homework(
             student_id=message.from_user.id,
             tutor_id=tutor_id,
-            content_type=submission_type,
-            content_data=content_data,
-            description=file_id
+            content=HomeworkContent(content_type=submission_type,
+                                    content_data=content_data, description=file_id)
         )
 
         if success:
