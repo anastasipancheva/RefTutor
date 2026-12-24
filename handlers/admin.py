@@ -1,3 +1,4 @@
+import student_menu
 from message_repository import MessageRepository
 from tutor_profile import TutorProfile
 import logging
@@ -994,7 +995,7 @@ async def my_students_menu(message: Message, state: FSMContext):
 
 
 # ИСПРАВЛЕНО: СООБЩЕНИЯ
-@router.message(F.text == "💬 Сообщения")
+@router.message(F.text == student_menu.MESSAGES)
 @check_admin_rights_decorator
 async def admin_messages_menu(message: Message, state: FSMContext):
     """Меню сообщений для админа с выбором ученика"""

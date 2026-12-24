@@ -1,3 +1,4 @@
+import student_menu
 from tutor_profile import TutorProfile
 import logging
 from aiogram import Router, F
@@ -719,7 +720,7 @@ async def system_statistics(message: Message):
 
 
 # ПОМОЩЬ
-@router.message(F.text == "ℹ️ Помощь")
+@router.message(F.text == student_menu.HELP)
 async def help_superadmin(message: Message):
     """Помощь для суперадмина"""
     try:

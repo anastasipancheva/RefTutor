@@ -263,7 +263,7 @@ class NotificationService:
 📝 <b>Сообщение:</b>
 {message_preview}
 
-💡 Откройте раздел "💬 Сообщения" для ответа."""
+💡 Откройте раздел "{student_menu.MESSAGES}" для ответа."""
 
             reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
                 InlineKeyboardButton(text="💬 Открыть сообщения", callback_data="open_messages"),

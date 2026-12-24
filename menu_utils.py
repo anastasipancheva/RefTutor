@@ -23,7 +23,7 @@ def get_main_menu_keyboard(role: str) -> ReplyKeyboardMarkup:
             KeyboardButton(text="📊 Управление расписанием"),
             KeyboardButton(text="🕐 Свободные окна"),
             KeyboardButton(text="👥 Мои ученики"),
-            KeyboardButton(text="💬 Сообщения"),
+            KeyboardButton(text=student_menu.MESSAGES),
             KeyboardButton(text="📚 Задать ДЗ"),
             KeyboardButton(text="📋 Заявки учеников"),
             KeyboardButton(text="💰 Управление оплатой"),
@@ -31,7 +31,7 @@ def get_main_menu_keyboard(role: str) -> ReplyKeyboardMarkup:
             KeyboardButton(text="🏖️ Мои отпуска"),
             KeyboardButton(text="👥 Групповые уроки"),
             KeyboardButton(text="🔔 Настройки напоминаний"),
-            KeyboardButton(text="ℹ️ Помощь")
+            KeyboardButton(text=student_menu.HELP)
         )
         builder.adjust(2, 2, 2, 2, 2, 2, 1)
     elif role == ROLES["SUPERADMIN"]:
@@ -42,7 +42,7 @@ def get_main_menu_keyboard(role: str) -> ReplyKeyboardMarkup:
             KeyboardButton(text="📊 Статистика системы"),
             KeyboardButton(text="📋 Список репетиторов"),
             KeyboardButton(text="⚙️ Настройки системы"),
-            KeyboardButton(text="ℹ️ Помощь")
+            KeyboardButton(text=student_menu.HELP)
         )
         builder.adjust(2, 2, 2, 1)
 
@@ -57,7 +57,7 @@ def get_admin_menu_keyboard() -> ReplyKeyboardMarkup:
         KeyboardButton(text="📊 Управление расписанием"),
         KeyboardButton(text="🕐 Свободные окна"),
         KeyboardButton(text="👥 Мои ученики"),
-        KeyboardButton(text="💬 Сообщения"),
+        KeyboardButton(text=student_menu.MESSAGES),
         KeyboardButton(text="📚 Задать ДЗ"),
         KeyboardButton(text="📋 Заявки учеников"),
         KeyboardButton(text="💰 Управление оплатой"),
@@ -66,7 +66,7 @@ def get_admin_menu_keyboard() -> ReplyKeyboardMarkup:
         KeyboardButton(text="👥 Групповые уроки"),
         KeyboardButton(text="🔔 Настройки напоминаний"),
         KeyboardButton(text="🏠 Главное меню"),
-        KeyboardButton(text="ℹ️ Помощь")
+        KeyboardButton(text=student_menu.HELP)
     )
     builder.adjust(2, 2, 2, 2, 2, 2, 2)
     return builder.as_markup(resize_keyboard=True)
@@ -83,7 +83,7 @@ def get_superadmin_menu_keyboard() -> ReplyKeyboardMarkup:
         KeyboardButton(text="📋 Список репетиторов"),
         KeyboardButton(text="⚙️ Настройки системы"),
         KeyboardButton(text="🏠 Главное меню"),
-        KeyboardButton(text="ℹ️ Помощь")
+        KeyboardButton(text=student_menu.HELP)
     )
     builder.adjust(2, 2, 2, 2)
     return builder.as_markup(resize_keyboard=True)
