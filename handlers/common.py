@@ -1,3 +1,4 @@
+from tutor_profile import TutorProfile
 import logging
 from aiogram import Router, F
 from aiogram.types import Message, CallbackQuery
@@ -37,12 +38,10 @@ async def cmd_start(message: Message, state: FSMContext):
             if success:
                 # Создаем профиль репетитора для суперадмина
                 await Database.add_tutor_with_username(
-                    tutor_id=user_id,
-                    name=message.from_user.full_name or "Суперадмин",
-                    subjects="Все предметы",
-                    cost=1000,
-                    timezone="MSK+0",
-                    lesson_link=None
+                    user_id,
+                    TutorProfile(name=message.from_user.full_name or "Суперадмин",
+                                 subjects="Все предметы", cost=1000,
+                                 username=message.from_user.username)
                 )
                 user = await Database.get_user(user_id)
                 logger.info(f"👑 Автоматически зарегистрирован суперадмин {user_id} с профилем репетитора")

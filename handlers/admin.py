@@ -1,3 +1,4 @@
+from tutor_profile import TutorProfile
 import logging
 from datetime import datetime, timedelta
 from aiogram import Router, F
@@ -219,9 +220,9 @@ async def process_profile_link(message: Message, state: FSMContext):
         final_link = link or (current_tutor[5] if current_tutor else None)
 
         # Обновляем профиль
-        success = await Database.update_tutor_profile(
-            message.from_user.id, name, username, subjects, cost, final_link
-        )
+        profile = TutorProfile(name=name, username=username, subjects=subjects,
+                               cost=cost, link=final_link)
+        success = await Database.update_tutor_profile(message.from_user.id, profile)
 
         if success:
             await message.answer(

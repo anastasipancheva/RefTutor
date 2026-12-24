@@ -1,3 +1,4 @@
+from tutor_profile import TutorProfile
 import logging
 from aiogram import Router, F
 from aiogram.types import Message, CallbackQuery
@@ -566,14 +567,13 @@ async def process_tutor_link(message: Message, state: FSMContext):
         await Database.update_user_role(data["tutor_id"], ROLES["ADMIN"])
 
         # Добавляем информацию о репетиторе
-        await Database.add_tutor_with_username(
-            data["tutor_id"],
-            data["tutor_name"],
-            data["tutor_subjects"],
-            data["tutor_cost"],
-            link,
-            data.get("tutor_username")
+        profile = TutorProfile(
+            name=data["tutor_name"], subjects=data["tutor_subjects"],
+            cost=data["tutor_cost"], username=data.get("tutor_username"), link=link
         )
+        if not await Database.add_tutor_with_username(data["tutor_id"], profile):
+            await message.answer("Не удалось сохранить профиль репетитора.")
+            return
 
         await message.answer(
             f"✅ <b>Репетитор успешно добавлен!</b>\n\n"

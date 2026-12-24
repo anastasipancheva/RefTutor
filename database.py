@@ -1,3 +1,4 @@
+from tutor_profile import TutorProfile
 try:
     import aiosqlite
 
@@ -1014,13 +1015,13 @@ class Database:
             return False
 
     @classmethod
-    async def update_tutor_profile(cls, tutor_id: int, name: str, username: str, subjects: str, cost: float, link: str):
+    async def update_tutor_profile(cls, tutor_id: int, profile: TutorProfile):
         """Обновление профиля репетитора"""
         try:
             conn = await cls.get_connection()
             await conn.execute(
                 """UPDATE tutors SET name = ?, username = ?, subjects = ?, cost_per_hour = ?, telegram_link = ? WHERE id = ?""",
-                (name, username, subjects, cost, link, tutor_id))
+                (profile.name, profile.username, profile.subjects, profile.cost, profile.link, tutor_id))
             await conn.commit()
             return True
         except Exception as e:
@@ -1028,19 +1029,17 @@ class Database:
             return False
 
     @classmethod
-    async def add_tutor_with_username(cls, tutor_id: int, name: str, subjects: str, cost: float, timezone: str,
-                                      lesson_link: str):
-        """Добавление репетитора с username"""
+    async def add_tutor_with_username(cls, tutor_id: int, profile: TutorProfile):
+        """Добавление профиля с часовым поясом пользователя."""
         try:
             conn = await cls.get_connection()
-
-            # Получаем username пользователя
             user = await cls.get_user(tutor_id)
-            username = user[1] if user else None
+            username = profile.username or (user["username"] if user else None)
+            timezone = (user["timezone"] if user else None) or "MSK+0"
 
             await conn.execute(
                 """INSERT OR REPLACE INTO tutors (id, name, username, subjects, cost_per_hour, timezone, telegram_link) VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (tutor_id, name, username, subjects, cost, timezone, lesson_link))
+                (tutor_id, profile.name, username, profile.subjects, profile.cost, timezone, profile.link))
             await conn.commit()
             logger.info(f"✅ Профиль репетитора {tutor_id} создан")
             return True
@@ -1088,7 +1087,7 @@ class Database:
 
             await conn.execute(
                 """INSERT OR REPLACE INTO tutors (id, name, username, subjects, cost_per_hour, timezone, telegram_link) VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (tutor_id, name, username, subjects, cost, timezone, lesson_link))
+                (tutor_id, profile.name, username, profile.subjects, profile.cost, timezone, profile.link))
             await conn.commit()
             logger.info(f"✅ Профиль репетитора {tutor_id} создан")
             return True
