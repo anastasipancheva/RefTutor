@@ -1,3 +1,4 @@
+from request_action import Decision, RequestAction
 from reply_actions import REPLY_PREFIX, reply_sender
 from message_repository import MessageRepository
 from tutor_profile import TutorProfile
@@ -646,11 +647,11 @@ def build_request_list(requests):
             keyboard.row(
                 InlineKeyboardButton(
                     text=f"✅ Принять #{i}",
-                    callback_data=f"approve_request_{request_id}"
+                    callback_data=RequestAction(Decision.APPROVE, request_id).pack()
                 ),
                 InlineKeyboardButton(
                     text=f"❌ Отклонить #{i}",
-                    callback_data=f"reject_request_{request_id}"
+                    callback_data=RequestAction(Decision.REJECT, request_id).pack()
                 )
             )
 
@@ -707,11 +708,14 @@ async def handle_student_requests(message: Message, state: FSMContext):
         await message.answer("❌ Произошла ошибка при загрузке заявок")
 
 
-@router.callback_query(F.data.startswith("approve_request_"))
+@router.callback_query(F.data.startswith(Decision.APPROVE.value))
 async def handle_approve_request(callback: CallbackQuery):
     """Обработчик принятия заявки студента"""
     try:
-        request_id = int(callback.data.split("_")[2])
+        action = RequestAction.parse(callback.data)
+        if action.decision is not Decision.APPROVE:
+            raise ValueError("Неверное действие")
+        request_id = action.request_id
         tutor_id = callback.from_user.id
 
         # Получаем информацию о заявке
@@ -742,11 +746,14 @@ async def handle_approve_request(callback: CallbackQuery):
         await callback.answer("❌ Произошла ошибка")
 
 
-@router.callback_query(F.data.startswith("reject_request_"))
+@router.callback_query(F.data.startswith(Decision.REJECT.value))
 async def handle_reject_request(callback: CallbackQuery):
     """Обработчик отклонения заявки студента"""
     try:
-        request_id = int(callback.data.split("_")[2])
+        action = RequestAction.parse(callback.data)
+        if action.decision is not Decision.REJECT:
+            raise ValueError("Неверное действие")
+        request_id = action.request_id
         tutor_id = callback.from_user.id
 
         # Получаем информацию о заявке
@@ -932,9 +939,9 @@ async def handle_callback_query(callback: CallbackQuery, state: FSMContext):
             await handle_open_messages_callback(callback)
         elif data.startswith(REPLY_PREFIX):
             await handle_reply_to_user_callback(callback)
-        elif data.startswith("approve_request_"):
+        elif data.startswith(Decision.APPROVE.value):
             await handle_approve_request(callback)
-        elif data.startswith("reject_request_"):
+        elif data.startswith(Decision.REJECT.value):
             await handle_reject_request(callback)
         elif data == "refresh_requests":
             await handle_refresh_requests(callback)
