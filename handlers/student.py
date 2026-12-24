@@ -1,3 +1,4 @@
+import student_menu
 from homework_content import HomeworkContent
 from message_repository import MessageRepository
 import logging
@@ -39,7 +40,7 @@ def check_student_rights(func):
     return wrapper
 
 
-@router.message(F.text == "📚 Мои ДЗ")
+@router.message(F.text == student_menu.HOMEWORK)
 @check_student_rights
 async def show_my_homework(message: Message):
     """Показать домашние задания ученика"""
@@ -346,7 +347,7 @@ async def back_to_homework_list(callback: CallbackQuery):
 
 
 # Обновленные обработчики для студента
-@router.message(F.text == "📅 Мои уроки")
+@router.message(F.text == student_menu.LESSONS)
 @check_student_rights
 async def show_my_lessons(message: Message):
     """Показать уроки ученика"""
@@ -389,7 +390,7 @@ async def show_my_lessons(message: Message):
         await message.answer("❌ Произошла ошибка при загрузке уроков.")
 
 
-@router.message(F.text == "💬 Сообщения")
+@router.message(F.text == student_menu.MESSAGES)
 @check_student_rights
 async def student_messages(message: Message, state: FSMContext):
     """Сообщения для ученика с возможностью ответа"""
@@ -430,7 +431,7 @@ async def student_messages(message: Message, state: FSMContext):
         await message.answer("❌ Произошла ошибка при загрузке сообщений.")
 
 
-@router.message(F.text == "📞 Связаться с репетитором")
+@router.message(F.text == student_menu.CONTACT)
 @check_student_rights
 async def contact_tutor(message: Message):
     """Связаться с репетитором"""

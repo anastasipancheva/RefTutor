@@ -1,3 +1,4 @@
+import student_menu
 from homework_content import HomeworkContent
 import logging
 from datetime import datetime, timedelta
@@ -33,7 +34,7 @@ async def check_student_rights(user_id: int) -> bool:
 
 
 # Мои уроки
-@router.message(F.text == "📅 Мои уроки")
+@router.message(F.text == student_menu.LESSONS)
 async def my_lessons(message: Message, state: FSMContext):
     """Просмотр уроков ученика"""
     try:
@@ -234,7 +235,7 @@ async def confirm_cancel_lesson(callback: CallbackQuery, state: FSMContext):
 
 
 # Мои ДЗ
-@router.message(F.text == "📚 Мои ДЗ")
+@router.message(F.text == student_menu.HOMEWORK)
 async def my_homework(message: Message, state: FSMContext):
     """Просмотр домашних заданий ученика"""
     try:
@@ -469,7 +470,7 @@ async def process_homework_submission(message: Message, state: FSMContext):
 
 
 # ИСПРАВЛЕНО: Сообщения
-@router.message(F.text == "💬 Сообщения")
+@router.message(F.text == student_menu.MESSAGES)
 async def messages_menu(message: Message, state: FSMContext):
     """Меню сообщений для ученика"""
     try:
@@ -720,7 +721,7 @@ async def show_full_message_history(callback: CallbackQuery, state: FSMContext):
 
 
 # Связаться с репетитором
-@router.message(F.text == "📞 Связаться с репетитором")
+@router.message(F.text == student_menu.CONTACT)
 async def contact_tutor_menu(message: Message, state: FSMContext):
     """Меню связи с репетитором"""
     try:

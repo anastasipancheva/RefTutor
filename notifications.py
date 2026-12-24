@@ -1,3 +1,4 @@
+import student_menu
 from reply_actions import get_message_actions_keyboard
 import logging
 from dataclasses import dataclass
@@ -170,7 +171,7 @@ class NotificationService:
 📝 <b>Задание:</b>
 {homework_text}
 
-💡 Выполните задание и отправьте результат через раздел "📚 Мои ДЗ"."""
+💡 Выполните задание и отправьте результат через раздел "{student_menu.HOMEWORK}"."""
 
             reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
                 InlineKeyboardButton(text="📚 Открыть ДЗ", callback_data="my_homework"),
@@ -201,7 +202,7 @@ class NotificationService:
 💡 Используйте главное меню для управления расписанием и обще��ия с репетитором."""
 
             reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="📅 Мои уроки", callback_data="my_schedule"),
+                InlineKeyboardButton(text=student_menu.LESSONS, callback_data="my_schedule"),
                 InlineKeyboardButton(text="💬 Написать репетитору", callback_data="write_to_tutor")
             ]])
 
@@ -240,7 +241,7 @@ class NotificationService:
 📝 <b>Задание:</b>
 {homework_preview}
 
-💡 Выполните задание и отправьте результат через раздел "📚 Мои ДЗ"."""
+💡 Выполните задание и отправьте результат через раздел "{student_menu.HOMEWORK}"."""
 
             reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
                 InlineKeyboardButton(text="📚 Открыть ДЗ", callback_data="my_homework"),

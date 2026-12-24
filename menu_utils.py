@@ -1,3 +1,4 @@
+import student_menu
 from reply_actions import get_message_actions_keyboard
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton
 from aiogram.utils.keyboard import InlineKeyboardBuilder, ReplyKeyboardBuilder
@@ -14,13 +15,7 @@ def get_main_menu_keyboard(role: str) -> ReplyKeyboardMarkup:
     builder = ReplyKeyboardBuilder()
 
     if role == ROLES["STUDENT"]:
-        builder.add(
-            KeyboardButton(text="📅 Мои уроки"),
-            KeyboardButton(text="📚 Мои ДЗ"),
-            KeyboardButton(text="💬 Сообщения"),
-            KeyboardButton(text="📞 Связаться с репетитором"),
-            KeyboardButton(text="ℹ️ Помощь")
-        )
+        builder.add(*(KeyboardButton(text=label) for label in student_menu.COMMANDS))
         builder.adjust(2, 2, 1)
     elif role == ROLES["ADMIN"]:
         builder.add(

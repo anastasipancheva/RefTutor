@@ -1,3 +1,4 @@
+import student_menu
 from request_action import Decision, RequestAction
 from reply_actions import REPLY_PREFIX, reply_sender
 from message_repository import MessageRepository
@@ -314,7 +315,7 @@ async def switch_to_student(message: Message, state: FSMContext):
 
 
 @router.message(Command("help"))
-@router.message(F.text == "ℹ️ Помощь")
+@router.message(F.text == student_menu.HELP)
 async def help_command(message: Message, state: FSMContext):
     """Команда помощи"""
     try:
@@ -825,7 +826,7 @@ async def refresh_requests_list(callback: CallbackQuery):
 
 
 @router.message(F.text & ~F.text.startswith('/') & ~F.text.in_([
-    "📅 Мои уроки", "📚 Мои ДЗ", "💬 Сообщения", "📞 Связаться с репетитором", "ℹ️ Помощь",
+    *student_menu.COMMANDS,
     "⚙️ Настроить профиль", "📊 Управление расписанием", "🕐 Свободные окна", "👥 Мои ученики",
     "📚 Задать ДЗ", "📋 Заявки учеников", "💰 Управление оплатой", "📈 Статистика",
     "🏖️ Мои отпуска", "👥 Групповые уроки", "🔔 Настройки напоминаний",
