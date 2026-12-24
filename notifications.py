@@ -1,9 +1,45 @@
 import logging
+from dataclasses import dataclass
+from enum import Enum
+from typing import Optional
 from aiogram import Bot
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from database import Database
 
 logger = logging.getLogger(__name__)
+
+
+class MessageKind(Enum):
+    TEXT = "text"
+    VOICE = "voice"
+    PHOTO = "photo"
+    VIDEO = "video"
+    FILE = "file"
+
+
+@dataclass(frozen=True)
+class OutgoingMessage:
+    kind: MessageKind
+    content: str
+    file_id: Optional[str] = None
+
+    def __post_init__(self):
+        if not isinstance(self.kind, MessageKind):
+            raise ValueError("Неизвестный тип сообщения")
+        if self.kind is not MessageKind.TEXT and not (self.file_id or "").strip():
+            raise ValueError("Для вложения нужен file_id")
+
+    async def send(self, bot: Bot, recipient_id: int):
+        if self.kind is MessageKind.TEXT:
+            await bot.send_message(recipient_id, self.content, parse_mode="HTML")
+            return
+        send_media = {
+            MessageKind.VOICE: bot.send_voice,
+            MessageKind.PHOTO: bot.send_photo,
+            MessageKind.VIDEO: bot.send_video,
+            MessageKind.FILE: bot.send_document,
+        }
+        await send_media[self.kind](recipient_id, self.file_id, caption=self.content)
 
 
 class NotificationService:
@@ -286,16 +322,8 @@ async def send_message_to_user(bot: Bot, recipient_id: int, content: str, messag
                                file_id: str = None, sender_id: int = None):
     """Отправка сообщения пользователю"""
     try:
-        if message_type == "text":
-            await bot.send_message(recipient_id, content, parse_mode="HTML")
-        elif message_type == "voice" and file_id:
-            await bot.send_voice(recipient_id, file_id, caption=content)
-        elif message_type == "photo" and file_id:
-            await bot.send_photo(recipient_id, file_id, caption=content)
-        elif message_type == "video" and file_id:
-            await bot.send_video(recipient_id, file_id, caption=content)
-        elif message_type == "file" and file_id:
-            await bot.send_document(recipient_id, file_id, caption=content)
+        message = OutgoingMessage(MessageKind(message_type), content, file_id)
+        await message.send(bot, recipient_id)
 
         # Добавляем кнопку ответа если есть отправитель
         if sender_id:
