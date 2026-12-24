@@ -65,14 +65,15 @@ async def setup_profile_menu(message: Message, state: FSMContext):
         tutor_info = await Database.get_tutor(message.from_user.id)
 
         if tutor_info:
+            profile = TutorProfile.from_row(tutor_info)
             profile_text = f"""⚙️ <b>Настройка профиля репетитора</b>
 
 👨‍🏫 <b>Текущие данные:</b>
-• Имя: {tutor_info[1] or 'не указано'}
-• Username: @{tutor_info[2] or 'не указан'}
-• Предметы: {tutor_info[3] or 'не указаны'}
-• Стоимость: {tutor_info[4] or 0} руб/урок
-• Ссылка на урок: {tutor_info[5] or 'не указана'}
+• Имя: {profile.name or 'не указано'}
+• Username: @{profile.username or 'не указан'}
+• Предметы: {profile.subjects or 'не указаны'}
+• Стоимость: {profile.cost or 0} руб/урок
+• Ссылка на урок: {profile.link or 'не указана'}
 
 📝 Введите новое имя или нажмите "Пропустить":"""
         else:
@@ -213,26 +214,17 @@ async def process_profile_link(message: Message, state: FSMContext):
         # Получаем текущие данные
         current_tutor = await Database.get_tutor(message.from_user.id)
 
-        # Обновляем только те поля, которые были изменены
-        name = data.get('name') or (current_tutor[1] if current_tutor else "Репетитор")
-        username = data.get('username') or (current_tutor[2] if current_tutor else None)
-        subjects = data.get('subjects') or (current_tutor[3] if current_tutor else "Не указано")
-        cost = data.get('cost') or (current_tutor[4] if current_tutor else 1000)
-        final_link = link or (current_tutor[5] if current_tutor else None)
-
-        # Обновляем профиль
-        profile = TutorProfile(name=name, username=username, subjects=subjects,
-                               cost=cost, link=final_link)
+        profile = TutorProfile.from_row(current_tutor).updated(data, link)
         success = await Database.update_tutor_profile(message.from_user.id, profile)
 
         if success:
             await message.answer(
                 f"✅ <b>Профиль обновлен!</b>\n\n"
-                f"👨‍🏫 <b>Имя:</b> {name}\n"
-                f"📱 <b>Username:</b> @{username or 'не указан'}\n"
-                f"📚 <b>Предметы:</b> {subjects}\n"
-                f"💰 <b>Стоимость:</b> {cost} руб/урок\n"
-                f"🔗 <b>Ссылка:</b> {final_link or 'не указана'}",
+                f"👨‍🏫 <b>Имя:</b> {profile.name}\n"
+                f"📱 <b>Username:</b> @{profile.username or 'не указан'}\n"
+                f"📚 <b>Предметы:</b> {profile.subjects}\n"
+                f"💰 <b>Стоимость:</b> {profile.cost} руб/урок\n"
+                f"🔗 <b>Ссылка:</b> {profile.link or 'не указана'}",
                 reply_markup=get_admin_menu_keyboard()
             )
         else:
