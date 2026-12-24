@@ -908,45 +908,16 @@ async def handle_text_message(message: Message, state: FSMContext):
 async def handle_callback_query(callback: CallbackQuery, state: FSMContext):
     """Универсальный обработчик callback запросов"""
     try:
-        data = callback.data
-        user_id = callback.from_user.id
-
-        if data.startswith("select_tutor_"):
+        # Остальные известные команды уже обработаны фильтрами выше.
+        if (callback.data or "").startswith("select_tutor_"):
             await register_student_with_tutor(callback, state)
             return
 
-        user = await Database.get_user(user_id)
+        if not await Database.get_user(callback.from_user.id):
+            await callback.answer("❌ Пользователь не найден")
+            return
 
-        if not user:
-            if data.startswith("select_tutor_"):
-                await register_student_with_tutor(callback, state)
-                return
-            else:
-                await callback.answer("❌ Пользователь не найден")
-                return
-
-        role = user[3]
-        menu_role = get_menu_role(user_id, role)
-
-        # Обработка различных callback данных
-        if data == "my_schedule":
-            await handle_my_schedule_callback(callback)
-        elif data == "my_homework":
-            await handle_my_homework_callback(callback)
-        elif data == "write_to_tutor":
-            await handle_write_to_tutor_callback(callback)
-        elif data == "open_messages":
-            await handle_open_messages_callback(callback)
-        elif data.startswith(REPLY_PREFIX):
-            await handle_reply_to_user_callback(callback)
-        elif data.startswith(Decision.APPROVE.value):
-            await handle_approve_request(callback)
-        elif data.startswith(Decision.REJECT.value):
-            await handle_reject_request(callback)
-        elif data == "refresh_requests":
-            await handle_refresh_requests(callback)
-        else:
-            await callback.answer("❓ Команда не распознана")
+        await callback.answer("❓ Команда не распознана")
 
     except Exception as e:
         logger.error(f"❌ Ошибка в handle_callback_query: {e}")
