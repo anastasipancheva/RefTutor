@@ -21,7 +21,7 @@ from states import (
     GroupLessonStates, RescheduleStates, CancelLessonStates
 )
 from constants import ROLES, CONTENT_TYPES, has_role
-from notifications import notification_service
+import notifications
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -661,75 +661,71 @@ async def add_lesson_start(callback: CallbackQuery, state: FSMContext):
         await callback.answer()
 
 
+async def read_lesson_time(message: Message):
+    try:
+        value = datetime.strptime(message.text or "", "%d.%m.%Y %H:%M")
+    except ValueError:
+        await message.answer("❌ Неверный формат. Используйте ДД.ММ.ГГГГ ЧЧ:ММ")
+        return None
+    if value <= datetime.now():
+        await message.answer("❌ Время урока должно быть в будущем.")
+        return None
+    return value
+
+
+async def save_lesson(student_id, tutor_id, when, cost):
+    return await Database.add_lesson(
+        student_id=student_id, tutor_id=tutor_id,
+        lesson_date=when.strftime("%Y-%m-%d"),
+        lesson_time=when.strftime("%H:%M"), cost=cost
+    )
+
+
+async def confirm_lesson(message, student_id, when, tutor_name, cost):
+    try:
+        student = await Database.get_user(student_id)
+        name = student[2] if student else f"Ученик {student_id}"
+        delivered = await notifications.notification_service.notify_lesson_added(
+            student_id, when.strftime("%d.%m.%Y %H:%M"), tutor_name
+        )
+    except Exception:
+        logger.exception("Не удалось уведомить ученика")
+        name, delivered = f"Ученик {student_id}", False
+    status = "Ученик получил уведомление." if delivered else "Уведомление не отправлено."
+    await message.answer(
+        f"✅ <b>Урок добавлен!</b>\n👨‍🎓 Ученик: {name}\n"
+        f"📅 Дата: {when:%d.%m.%Y}\n🕐 Время: {when:%H:%M}\n"
+        f"💰 Стоимость: {cost} руб.\n📨 {status}",
+        reply_markup=get_admin_menu_keyboard()
+    )
+
+
 @router.message(ScheduleStates.waiting_for_lesson_datetime)
 async def process_lesson_datetime(message: Message, state: FSMContext):
-    """Обработка даты и времени урока"""
-    try:
-        if message.text == "❌ Отмена":
-            await state.clear()
-            await message.answer("🚫 Добавление урока отменено.", reply_markup=get_admin_menu_keyboard())
-            return
-
-        try:
-            lesson_datetime = datetime.strptime(message.text, "%d.%m.%Y %H:%M")
-            if lesson_datetime <= datetime.now():
-                await message.answer("❌ Время урока должно быть в будущем.")
-                return
-        except ValueError:
-            await message.answer(
-                "❌ Неверный формат.\n"
-                "Используйте: ДД.ММ.ГГГГ ЧЧ:ММ\n"
-                "Например: 20.08.2025 15:00"
-            )
-            return
-
-        data = await state.get_data()
-        student_id = data['student_id']
-
-        # олучаем стоимость урока
-        tutor_info = await Database.get_tutor(message.from_user.id)
-        cost = tutor_info[4] if tutor_info else 1000
-
-        # Добавляем урок
-        success = await Database.add_lesson(
-            student_id=student_id,
-            tutor_id=message.from_user.id,
-            lesson_date=lesson_datetime.strftime("%Y-%m-%d"),
-            lesson_time=lesson_datetime.strftime("%H:%M"),
-            cost=cost
-        )
-
-        if success:
-            # Отправляем уведомление ученику
-            student = await Database.get_user(student_id)
-            student_name = student[2] if student else f"Ученик {student_id}"
-
-            await notification_service.notify_lesson_added(
-                student_id,
-                lesson_datetime.strftime("%d.%m.%Y %H:%M"),
-                tutor_info[1] if tutor_info else "Репетитор"
-            )
-
-            await message.answer(
-                f"✅ <b>Урок добавлен!</b>\n\n"
-                f"👨‍🎓 <b>Ученик:</b> {student_name}\n"
-                f"📅 <b>Дата:</b> {lesson_datetime.strftime('%d.%m.%Y')}\n"
-                f"🕐 <b>Время:</b> {lesson_datetime.strftime('%H:%M')}\n"
-                f"💰 <b>Стоимость:</b> {cost} руб.\n\n"
-                f"📨 Ученик получил уведомление о новом уроке.",
-                reply_markup=get_admin_menu_keyboard()
-            )
-        else:
-            await message.answer(
-                "❌ Произошла ошибка при добавлении урока.",
-                reply_markup=get_admin_menu_keyboard()
-            )
-
+    if message.text == "❌ Отмена":
         await state.clear()
+        await message.answer("🚫 Добавление урока отменено.", reply_markup=get_admin_menu_keyboard())
+        return
 
-    except Exception as e:
-        logger.error(f"❌ Ошибка в process_lesson_datetime: {e}")
-        await message.answer("❌ Произошла ошибка при добавлении урока.")
+    when = await read_lesson_time(message)
+    if when is None:
+        return
+    try:
+        student_id = (await state.get_data())["student_id"]
+        tutor_id = message.from_user.id
+        tutor = await Database.get_tutor(tutor_id)
+        cost = tutor[4] if tutor else 1000
+        saved = await save_lesson(student_id, tutor_id, when, cost)
+    except Exception:
+        logger.exception("Ошибка записи урока")
+        saved = False
+
+    await state.clear()
+    if not saved:
+        await message.answer("❌ Произошла ошибка при добавлении урока.",
+                             reply_markup=get_admin_menu_keyboard())
+        return
+    await confirm_lesson(message, student_id, when, tutor[1] if tutor else "Репетитор", cost)
 
 
 # ИСПРАВЛЕНО: Участники группы
@@ -1322,7 +1318,7 @@ async def accept_student_request(callback: CallbackQuery, state: FSMContext):
         student_name = student[2] if student else f"Ученик {student_id}"
         tutor_name = tutor_info[1] if tutor_info else "Репетитор"
 
-        await notification_service.notify_request_approved(callback.bot, student_id, tutor_name)
+        await notifications.notification_service.notify_request_approved(callback.bot, student_id, tutor_name)
 
         await callback.message.edit_text(
             f"✅ <b>Заявка принята!</b>\n\n"

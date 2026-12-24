@@ -447,6 +447,19 @@ class Database:
             return False
 
     @classmethod
+    async def add_lesson(cls, *, student_id, tutor_id, lesson_date, lesson_time, cost):
+        conn = await cls.get_connection()
+        cursor = await conn.execute("""
+            INSERT INTO lessons (student_id, tutor_id, lesson_date, lesson_time, cost)
+            SELECT student.id, tutor.id, ?, ?, ?
+            FROM users student JOIN users tutor ON tutor.id = student.tutor_id
+            WHERE student.id = ? AND student.role = 'student' AND tutor.id = ?
+              AND tutor.role IN ('admin', 'superadmin') AND student.is_archived = 0
+        """, (lesson_date, lesson_time, cost, student_id, tutor_id))
+        await conn.commit()
+        return cursor.rowcount == 1
+
+    @classmethod
     async def add_free_slot(cls, tutor_id: int, slot_date: str, slot_time: str):
         """Добавление свободного слота"""
         try:
