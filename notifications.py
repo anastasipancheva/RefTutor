@@ -1,4 +1,4 @@
-import student_menu
+import notification_views as views
 from reply_actions import get_message_actions_keyboard
 import logging
 from dataclasses import dataclass
@@ -51,17 +51,7 @@ class NotificationService:
     async def notify_lesson_added(self, student_id: int, lesson_datetime: str, tutor_name: str):
         """Уведомление о добавлении урока"""
         try:
-            message = f"""📅 <b>Новый урок запланирован!</b>
-
-👨‍🏫 <b>Репетитор:</b> {tutor_name}
-📅 <b>Дата и время:</b> {lesson_datetime}
-
-💡 Урок добавлен в ваше расписание. Не забудьте подготовиться!"""
-
-            reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="📅 Мое расписание", callback_data="my_schedule"),
-                InlineKeyboardButton(text="💬 Написать репетитору", callback_data="write_to_tutor")
-            ]])
+            message, reply_markup = views.lesson_added(tutor_name, lesson_datetime)
 
             return await send_notification_to_user(self.bot, student_id, message, reply_markup)
         except Exception as e:
@@ -71,16 +61,7 @@ class NotificationService:
     async def notify_lesson_cancelled(self, student_id: int, lesson_datetime: str, tutor_name: str):
         """Уведомление об отмене урока"""
         try:
-            message = f"""❌ <b>Урок отменен</b>
-
-👨‍🏫 <b>Репетитор:</b> {tutor_name}
-📅 <b>Дата и время:</b> {lesson_datetime}
-
-💡 Урок был отменен. Свяжитесь с репетитором для переноса."""
-
-            reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="💬 Написать репетитору", callback_data="write_to_tutor")
-            ]])
+            message, reply_markup = views.lesson_cancelled(tutor_name, lesson_datetime)
 
             return await send_notification_to_user(self.bot, student_id, message, reply_markup)
         except Exception as e:
@@ -90,18 +71,7 @@ class NotificationService:
     async def notify_lesson_rescheduled(self, student_id: int, old_datetime: str, new_datetime: str, tutor_name: str):
         """Уведомление о переносе урока"""
         try:
-            message = f"""🔄 <b>Урок перенесен</b>
-
-👨‍🏫 <b>Репетитор:</b> {tutor_name}
-📅 <b>Было:</b> {old_datetime}
-📅 <b>Стало:</b> {new_datetime}
-
-💡 Урок перенесен на новое время. Проверьте свое расписание!"""
-
-            reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="📅 Мое расписание", callback_data="my_schedule"),
-                InlineKeyboardButton(text="💬 Написать репетитору", callback_data="write_to_tutor")
-            ]])
+            message, reply_markup = views.lesson_rescheduled(tutor_name, old_datetime, new_datetime)
 
             return await send_notification_to_user(self.bot, student_id, message, reply_markup)
         except Exception as e:
@@ -114,17 +84,7 @@ class NotificationService:
             student = await Database.get_user(student_id)
             student_name = student[2] if student else f"Ученик {student_id}"
 
-            message = f"""📋 <b>Новая заявка от ученика!</b>
-
-👤 <b>Ученик:</b> {student_name}
-🆔 <b>ID:</b> {student_id}
-
-💡 Рассмотрите заявку и примите решение."""
-
-            reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="✅ Принять", callback_data=f"accept_{student_id}"),
-                InlineKeyboardButton(text="❌ Отклонить", callback_data=f"reject_{student_id}")
-            ]])
+            message, reply_markup = views.tutor_of_student_request(student_name, student_id)
 
             return await send_notification_to_user(bot, tutor_id, message, reply_markup)
         except Exception as e:
@@ -164,19 +124,7 @@ class NotificationService:
     async def send_homework_notification(self, student_id: int, homework_text: str, tutor_name: str):
         """Отправка уведомления о домашнем задании"""
         try:
-            message = f"""📚 <b>Новое домашнее задание!</b>
-
-👨‍🏫 <b>От репетитора:</b> {tutor_name}
-
-📝 <b>Задание:</b>
-{homework_text}
-
-💡 Выполните задание и отправьте результат через раздел "{student_menu.HOMEWORK}"."""
-
-            reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="📚 Открыть ДЗ", callback_data="my_homework"),
-                InlineKeyboardButton(text="💬 Написать репетитору", callback_data="write_to_tutor")
-            ]])
+            message, reply_markup = views.homework_assigned(tutor_name, homework_text)
 
             success = await send_notification_to_user(self.bot, student_id, message, reply_markup)
 
@@ -192,19 +140,7 @@ class NotificationService:
     async def notify_request_approved(self, bot: Bot, student_id: int, tutor_name: str):
         """Уведомление о принятии заявки"""
         try:
-            message = f"""✅ <b>Ваша заявка принята!</b>
-
-👨‍🏫 <b>Репетитор:</b> {tutor_name}
-
-🎉 Поздравляем! Репетитор принял вашу заявку на обучение.
-Теперь вы можете записываться на уроки и получать домашние задания.
-
-💡 Используйте главное меню для управления расписанием и обще��ия с репетитором."""
-
-            reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text=student_menu.LESSONS, callback_data="my_schedule"),
-                InlineKeyboardButton(text="💬 Написать репетитору", callback_data="write_to_tutor")
-            ]])
+            message, reply_markup = views.request_approved(tutor_name)
 
             return await send_notification_to_user(bot, student_id, message, reply_markup)
         except Exception as e:
@@ -214,17 +150,7 @@ class NotificationService:
     async def notify_request_rejected(self, student_id: int, tutor_name: str):
         """Уведомление об отклонении заявки"""
         try:
-            message = f"""❌ <b>Заявка отклонена</b>
-
-👨‍🏫 <b>Репетитор:</b> {tutor_name}
-
-К сожалению, репетитор не может принять вас на обучение в данный момент.
-
-💡 Вы можете подать заявку к другим репетиторам через главное меню."""
-
-            reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="👨‍🏫 Найти репетитора", callback_data="find_tutor")
-            ]])
+            message, reply_markup = views.request_rejected(tutor_name)
 
             return await send_notification_to_user(self.bot, student_id, message, reply_markup)
         except Exception as e:
@@ -234,19 +160,7 @@ class NotificationService:
     async def notify_homework_assigned(self, student_id: int, homework_preview: str, tutor_name: str):
         """Уведомление о назначении ДЗ"""
         try:
-            message = f"""📚 <b>Новое домашнее задание!</b>
-
-👨‍🏫 <b>От репетитора:</b> {tutor_name}
-
-📝 <b>Задание:</b>
-{homework_preview}
-
-💡 Выполните задание и отправьте результат через раздел "{student_menu.HOMEWORK}"."""
-
-            reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="📚 Открыть ДЗ", callback_data="my_homework"),
-                InlineKeyboardButton(text="💬 Написать репетитору", callback_data="write_to_tutor")
-            ]])
+            message, reply_markup = views.homework_assigned(tutor_name, homework_preview)
 
             return await send_notification_to_user(self.bot, student_id, message, reply_markup)
         except Exception as e:
@@ -256,19 +170,7 @@ class NotificationService:
     async def notify_message_received(self, recipient_id: int, sender_name: str, message_preview: str):
         """Уведомление о получении сообщения"""
         try:
-            message = f"""💬 <b>Новое сообщение!</b>
-
-👤 <b>От:</b> {sender_name}
-
-📝 <b>Сообщение:</b>
-{message_preview}
-
-💡 Откройте раздел "{student_menu.MESSAGES}" для ответа."""
-
-            reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="💬 Открыть сообщения", callback_data="open_messages"),
-                InlineKeyboardButton(text="💬 Ответить", callback_data=f"reply_to_sender")
-            ]])
+            message, reply_markup = views.message_received(sender_name, message_preview)
 
             return await send_notification_to_user(self.bot, recipient_id, message, reply_markup)
         except Exception as e:
@@ -279,19 +181,7 @@ class NotificationService:
                                           tutor_name: str):
         """Уведомление о создании группового урока"""
         try:
-            message = f"""👥 <b>Вы добавлены в группу!</b>
-
-👨‍🏫 <b>Репетитор:</b> {tutor_name}
-👥 <b>Группа:</b> {group_name}
-📅 <b>Первое занятие:</b> {lesson_datetime}
-
-🎉 Поздравляем! Вы стали участником новой группы.
-Все групповые уроки будут отображаться в вашем расписании."""
-
-            reply_markup = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(text="📅 Мое расписание", callback_data="my_schedule"),
-                InlineKeyboardButton(text="💬 Написать репетитору", callback_data="write_to_tutor")
-            ]])
+            message, reply_markup = views.group_lesson_created(tutor_name, group_name, lesson_datetime)
 
             return await send_notification_to_user(self.bot, student_id, message, reply_markup)
         except Exception as e:
