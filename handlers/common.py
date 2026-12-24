@@ -825,6 +825,28 @@ async def refresh_requests_list(callback: CallbackQuery):
         logger.error(f"❌ Ошибка в refresh_requests_list: {e}")
 
 
+async def conversation_recipient(user_id, role):
+    if role == ROLES["STUDENT"]:
+        tutor = await Database.get_student_tutor(user_id)
+        return tutor[0] if tutor else None
+    if role == ROLES["ADMIN"]:
+        students = await Database.get_tutor_students(user_id)
+        return next((row[0] for row in students or () if row[3] != "archived"), None)
+    return None
+
+
+async def deliver_saved_text(message, recipient_id, sender_name):
+    try:
+        await message.bot.send_message(
+            recipient_id,
+            f"💬 <b>Новое сообщение от {sender_name}:</b>\n\n{message.text}"
+        )
+        await message.answer("✅ Сообщение отправлено!")
+    except Exception as e:
+        logger.error(f"❌ Ошибка отправки сообщения: {e}")
+        await message.answer("✅ Сообщение сохранено, но не удалось доставить получателю")
+
+
 @router.message(F.text & ~F.text.startswith('/') & ~F.text.in_([
     *student_menu.COMMANDS,
     "⚙️ Настроить профиль", "📊 Управление расписанием", "🕐 Свободные окна", "👥 Мои ученики",
@@ -852,52 +874,25 @@ async def handle_text_message(message: Message, state: FSMContext):
         role = user[3]
         menu_role = get_menu_role(user_id, role)
 
-        # Определяем получателя сообщения
-        recipient_id = None
-
-        if menu_role == ROLES["STUDENT"]:
-            # Студент пишет репетитору
-            tutor = await Database.get_student_tutor(user_id)
-            if tutor:
-                recipient_id = tutor[0]
-        elif menu_role == ROLES["ADMIN"]:
-            # Репетитор пишет... нужно определить кому
-            # Пока что отправляем последнему активному студенту
-            students = await Database.get_tutor_students(user_id)
-            if students:
-                active_students = [s for s in students if s[3] != 'archived']
-                if active_students:
-                    recipient_id = active_students[0][0]
-
-        if recipient_id:
-            # Сохраняем сообщение в базу
-            success = await MessageRepository.add_message(
-                sender_id=user_id,
-                recipient_id=recipient_id,
-                content=message.text,
-                message_type="text"
-            )
-
-            if success:
-                # Отправляем сообщение получателю
-                sender_name = user[2] or user[1] or f"Пользователь {user_id}"
-                try:
-                    await message.bot.send_message(
-                        recipient_id,
-                        f"💬 <b>Новое сообщение от {sender_name}:</b>\n\n{message.text}"
-                    )
-                    await message.answer("✅ Сообщение отправлено!")
-                except Exception as e:
-                    logger.error(f"❌ Ошибка отправки сообщения: {e}")
-                    await message.answer("✅ Сообщение сохранено, но не удалось доставить получателю")
-            else:
-                await message.answer("❌ Ошибка при отправке сообщения")
-        else:
+        recipient_id = await conversation_recipient(user_id, menu_role)
+        if not recipient_id:
             await message.answer(
                 "❌ Не удалось определить получателя сообщения.\n\n"
                 "💡 Используйте кнопки меню для навигации.",
                 reply_markup=get_main_menu_keyboard(menu_role)
             )
+            return
+
+        saved = await MessageRepository.add_message(
+            sender_id=user_id, recipient_id=recipient_id,
+            content=message.text, message_type="text"
+        )
+        if not saved:
+            await message.answer("❌ Ошибка при отправке сообщения")
+            return
+
+        sender_name = user[2] or user[1] or f"Пользователь {user_id}"
+        await deliver_saved_text(message, recipient_id, sender_name)
 
     except Exception as e:
         logger.error(f"❌ Ошибка в handle_text_message: {e}")
